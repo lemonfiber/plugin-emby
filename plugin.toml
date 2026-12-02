@@ -39,6 +39,7 @@ config_path = "/config"
 listens     = 8096
 user_mode   = { uid_env = "UID", gid_env = "GID" }
 native      = "emby"
+shape       = "render"
 
 [[service]]
 id          = "emby-adapter"

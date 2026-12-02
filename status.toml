@@ -27,4 +27,5 @@ requirement = [
   { id = "F14-R27", state = "partial", evidence = ["Dockerfile", ".github/workflows/adapter.yml"] },
   { id = "F14-R28", state = "partial", evidence = ["src/credential.rs", "src/credential/tests.rs::the_file_lemonfiber_wrote_is_read_as_the_credential"] },
   { id = "F14-R30", state = "partial", evidence = ["src/emby/setup.rs", "tests/integration/emby/setting_up.rs::the_password_is_replaced_signed_in_with_the_one_in_force_and_proved_with_the_new_one", "conformance/identity.source@1/replace_admin_password-answers.json"] },
+  { id = "ARCH-R30", state = "done", evidence = ["plugin.toml::shape       = \"render\""] },
 ]
