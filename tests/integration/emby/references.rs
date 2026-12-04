@@ -168,3 +168,21 @@ async fn a_series_title_lends_its_tvdb_id_to_each_of_its_episodes() {
         )]
     );
 }
+
+#[tokio::test]
+async fn an_episode_naming_no_series_answers_no_reference_and_asks_nothing_more() {
+    let seriesless = EPISODE.replace("\"SeriesId\"", "\"Elsewhere\"");
+    let fake = Fake::in_turn(vec![
+        Answer::reply(200, SIGNED_IN),
+        Answer::reply(200, seriesless),
+    ]);
+    let title = reader(&fake).title(None, "11").await;
+    assert_eq!(
+        title
+            .ok()
+            .flatten()
+            .map(|title| (title.item.reference, title.item.episode.is_some())),
+        Some((None, true))
+    );
+    assert_eq!(asked(&fake).len(), 1);
+}
