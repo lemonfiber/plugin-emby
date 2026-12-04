@@ -49,8 +49,8 @@ async fn what_the_house_holds_is_asked_newest_first_and_for_one_member_under_the
     assert_eq!(
         urls,
         [
-            "http://127.0.0.1:8096/Items?Recursive=true&IncludeItemTypes=Series%2CMovie&SortBy=DateCreated&SortOrder=Descending&Limit=10&Fields=ProductionYear".to_owned(),
-            format!("http://127.0.0.1:8096/Items?Recursive=true&IncludeItemTypes=Series%2CMovie&SortBy=DateCreated&SortOrder=Descending&Limit=5&Fields=ProductionYear&UserId={MEMBER}"),
+            "http://127.0.0.1:8096/Items?Recursive=true&IncludeItemTypes=Series%2CMovie&SortBy=DateCreated&SortOrder=Descending&Limit=10&Fields=ProductionYear%2CProviderIds".to_owned(),
+            format!("http://127.0.0.1:8096/Items?Recursive=true&IncludeItemTypes=Series%2CMovie&SortBy=DateCreated&SortOrder=Descending&Limit=5&Fields=ProductionYear%2CProviderIds&UserId={MEMBER}"),
         ]
     );
     assert!(matches!(
@@ -153,7 +153,7 @@ async fn a_film_is_read_as_one_member_may_see_it() {
     );
     assert_eq!(
         asked(&fake, Method::Get, &format!("UserId={MEMBER}")).map(|asked| asked.url),
-        Some(format!("http://127.0.0.1:8096/Items?Ids=8&Fields=Overview%2CGenres%2COfficialRating%2CPremiereDate%2CProductionYear&UserId={MEMBER}"))
+        Some(format!("http://127.0.0.1:8096/Items?Ids=8&Fields=Overview%2CGenres%2COfficialRating%2CPremiereDate%2CProductionYear%2CProviderIds&UserId={MEMBER}"))
     );
 }
 
@@ -270,8 +270,8 @@ async fn what_a_member_is_part_way_through_is_read_in_seconds() {
         [("8", 60, Some(120)), ("11", 0, None)]
     );
     assert_eq!(
-        asked(&fake, Method::Get, "Fields=ProductionYear").map(|asked| asked.url),
-        Some(format!("http://127.0.0.1:8096/Users/{MEMBER}/Items/Resume?Limit=10&MediaTypes=Video&Fields=ProductionYear"))
+        asked(&fake, Method::Get, "Fields=ProductionYear%2CProviderIds").map(|asked| asked.url),
+        Some(format!("http://127.0.0.1:8096/Users/{MEMBER}/Items/Resume?Limit=10&MediaTypes=Video&Fields=ProductionYear%2CProviderIds"))
     );
     let silent = Fake::silent();
     assert!(matches!(

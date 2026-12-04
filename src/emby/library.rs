@@ -25,7 +25,7 @@ const fn held_types(kind: TitleKind) -> Option<&'static str> {
         TitleKind::Music => Some("MusicAlbum,MusicArtist"),
         TitleKind::Books => Some("Book,AudioBook"),
         TitleKind::Audiobooks => Some("AudioBook"),
-        TitleKind::Podcasts => None,
+        TitleKind::Comics | TitleKind::Podcasts => None,
     }
 }
 

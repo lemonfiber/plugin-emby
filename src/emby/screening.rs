@@ -15,7 +15,7 @@ const TICKS: u64 = 10_000_000;
 
 pub(super) const ABSENT: u16 = 404;
 
-const DETAILED: &str = "Overview,Genres,OfficialRating,PremiereDate,ProductionYear";
+const DETAILED: &str = "Overview,Genres,OfficialRating,PremiereDate,ProductionYear,ProviderIds";
 
 #[derive(serde::Deserialize)]
 struct DetailResource {
@@ -31,8 +31,6 @@ struct DetailResource {
     certificate: Option<String>,
     #[serde(rename = "PremiereDate", default)]
     premiered: Option<String>,
-    #[serde(rename = "IndexNumber", default)]
-    number: Option<u32>,
     #[serde(rename = "SeasonId", default)]
     season: Option<String>,
     #[serde(rename = "UserData", default)]
@@ -226,12 +224,23 @@ async fn titled(
     let Some(detail) = seen(emby, member, id).await? else {
         return Ok(None);
     };
-    let seasons = if detail.item.is_a_series() {
-        seasons(emby, member, id).await?
-    } else {
-        Vec::new()
+    if detail.item.is_a_series() {
+        let reference = detail.item.series_reference();
+        let seasons = seasons(emby, member, id, reference).await?;
+        return Ok(Some(detail.titled(seasons)));
+    }
+    if !detail.item.is_an_episode() {
+        return Ok(Some(detail.titled(Vec::new())));
+    }
+    let reference = match detail.item.series.as_deref().and_then(ItemId::of) {
+        Some(series) => seen(emby, member, series)
+            .await?
+            .and_then(|series| series.item.series_reference()),
+        None => None,
     };
-    Ok(Some(detail.titled(seasons)))
+    let mut titled = detail.titled(Vec::new());
+    titled.item.reference = reference;
+    Ok(Some(titled))
 }
 
 async fn progress(emby: &Emby, member: &str, id: &str, how_far: HowFar) -> Result<(), Failure> {
@@ -264,6 +273,7 @@ async fn seasons(
     emby: &Emby,
     member: Option<Account<'_>>,
     id: ItemId<'_>,
+    reference: Option<i64>,
 ) -> Result<Vec<SeasonDetail>, Failure> {
     let held: DetailsResource = listed(emby, &format!("/Shows/{id}/Seasons"), whose(member))
         .await
@@ -279,7 +289,7 @@ async fn seasons(
             emby.endpoint
                 .decode(&response, "the series' episodes could not be read")
         })?;
-    Ok(grouped(held.items, episodes.items))
+    Ok(grouped(held.items, episodes.items, reference))
 }
 
 async fn listed(
@@ -295,10 +305,14 @@ async fn listed(
     emby.as_admin(Method::Get, &path, None).await
 }
 
-fn grouped(seasons: Vec<DetailResource>, episodes: Vec<DetailResource>) -> Vec<SeasonDetail> {
+fn grouped(
+    seasons: Vec<DetailResource>,
+    episodes: Vec<DetailResource>,
+    reference: Option<i64>,
+) -> Vec<SeasonDetail> {
     let mut episodes: Vec<(Option<String>, EpisodeDetail)> = episodes
         .into_iter()
-        .map(|episode| (episode.season.clone(), episode.episode()))
+        .map(|episode| (episode.season.clone(), episode.episode(reference)))
         .collect();
     seasons
         .into_iter()
@@ -309,7 +323,7 @@ fn grouped(seasons: Vec<DetailResource>, episodes: Vec<DetailResource>) -> Vec<S
                 .partition(|(of, _)| of.as_deref() == Some(id.as_str()));
             episodes = rest;
             SeasonDetail {
-                number: season.number,
+                number: season.item.number,
                 name: season.item.item().title,
                 id,
                 episodes: within.into_iter().map(|(_, episode)| episode).collect(),
@@ -337,12 +351,15 @@ impl DetailResource {
         }
     }
 
-    fn episode(self) -> EpisodeDetail {
+    fn episode(self, reference: Option<i64>) -> EpisodeDetail {
+        let number = self.item.number;
+        let mut item = self.item.item();
+        item.reference = reference;
         EpisodeDetail {
-            number: self.number,
+            number,
             overview: self.overview,
             minutes: minutes(self.ticks),
-            item: self.item.item(),
+            item,
         }
     }
 
