@@ -90,13 +90,12 @@ async fn an_audiobook_is_looked_for_among_audiobooks_alone() {
 }
 
 #[tokio::test]
-async fn a_podcast_is_answered_absent_without_asking() {
-    let fake = Fake::silent();
-    assert_eq!(
-        reader(&fake).has_item(TitleKind::Podcasts, "t").await.ok(),
-        Some(false)
-    );
-    assert!(fake.requests().is_empty());
+async fn a_podcast_and_a_comic_are_answered_absent_without_asking() {
+    for kind in [TitleKind::Podcasts, TitleKind::Comics] {
+        let fake = Fake::silent();
+        assert_eq!(reader(&fake).has_item(kind, "t").await.ok(), Some(false));
+        assert!(fake.requests().is_empty());
+    }
 }
 
 #[tokio::test]
